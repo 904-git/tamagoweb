@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>たまこむっち</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;width:100%;max-width:100%;height:100%;overflow:hidden;font-family:-apple-system,sans-serif;background:#1f2421}
+.app{position:fixed;top:64px;top:calc(56px + env(safe-area-inset-top));left:0;right:0;width:calc(100% - 16px);max-width:440px;height:48%;min-height:245px;max-height:430px;margin-left:auto;margin-right:auto;padding:8px 10px 10px;border-radius:20px;display:-webkit-flex;display:flex;-webkit-flex-direction:column;flex-direction:column;background:#ff85a1;z-index:1}
+.top{display:-webkit-flex;display:flex;-webkit-justify-content:space-between;justify-content:space-between;-webkit-align-items:center;align-items:center;color:#fff;font-weight:700;font-size:13px;margin-bottom:6px;-webkit-flex-shrink:0;flex-shrink:0}
+.top span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.scr{-webkit-flex:1;flex:1;min-height:0;background:#dce8c8;border:3px solid #4a5538;border-radius:14px;padding:6px 8px;display:-webkit-flex;display:flex;-webkit-flex-direction:column;flex-direction:column;margin-bottom:6px}
+.box{-webkit-flex:1;flex:1;min-height:0;display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:center;justify-content:center;overflow:hidden;margin-bottom:4px}
+.lay{position:relative;width:112px;height:112px;margin:0 auto;display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:center;justify-content:center;-webkit-transform:translate3d(0,0,0);transform:translate3d(0,0,0);-webkit-transition:-webkit-transform .16s;transition:transform .16s}
+.lay.hop{-webkit-transform:translate3d(0,-6px,0) scale(1.06);transform:translate3d(0,-6px,0) scale(1.06)}
+#petImg{width:100%;height:100%;object-fit:contain;image-rendering:pixelated;display:block;-webkit-user-select:none;user-select:none}
+.bars{font-size:11px;color:#263018;-webkit-flex-shrink:0;flex-shrink:0}
+.row{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;margin-bottom:3px}
+.row span:first-child{width:54px;-webkit-flex-shrink:0;flex-shrink:0}
+.row span:last-child{width:24px;text-align:right;-webkit-flex-shrink:0;flex-shrink:0}
+.trk{-webkit-flex:1;flex:1;height:7px;background:#b7c79e;border-radius:999px;overflow:hidden;margin:0 6px}
+.trk i{display:block;height:100%;background:#4a5538;width:0}
+#msg{min-height:1.3em;text-align:center;font-weight:700;font-size:11px;color:#263018;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:2px;-webkit-flex-shrink:0;flex-shrink:0}
+.btns{display:-webkit-flex;display:flex;-webkit-flex-shrink:0;flex-shrink:0}
+button{-webkit-flex:1;flex:1;height:38px;padding:0 4px;border:0;border-radius:10px;background:#fff;color:#222;font-weight:700;font-size:13px;touch-action:manipulation;-webkit-appearance:none;appearance:none;margin-right:6px}
+button:last-child{margin-right:0}
+button:disabled{opacity:.45}
+@media (max-width:340px){
+  .app{top:56px;top:calc(50px + env(safe-area-inset-top));padding:6px 8px 8px;border-radius:16px}
+  .top{font-size:11px;margin-bottom:4px}
+  .lay{width:92px;height:92px}
+  .bars{font-size:10px}
+  .row span:first-child{width:46px}
+  button{height:34px;font-size:12px}
+}
+@media (max-height:500px){
+  .app{top:50px;height:62%;min-height:220px}
+  .lay{width:84px;height:84px}
+}
+</style>
+</head>
+<body>
+<main class="app">
+  <div class="top"><span id="st"></span><span id="rt"></span></div>
+  <section class="scr">
+    <div class="box">
+      <div id="lay" class="lay">
+        <img id="petImg" src="egg_1.png" alt="">
+      </div>
+    </div>
+    <div class="bars">
+      <div class="row"><span>まんぷく</span><div class="trk"><i id="hb"></i></div><span id="hv"></span></div>
+      <div class="row"><span>ごきげん</span><div class="trk"><i id="pb"></i></div><span id="pv"></span></div>
+      <div class="row"><span>せいちょう</span><div class="trk"><i id="gb"></i></div><span id="gv"></span></div>
+    </div>
+    <div id="msg">ようこそ！</div>
+  </section>
+  <div class="btns">
+    <button id="fb" type="button">ごはん</button>
+    <button id="ab" type="button">あそぶ</button>
+    <button id="rb" type="button">リセット</button>
+  </div>
+</main>
+<script>
+var K='pet_evo_save_v3';
+function $(id){return document.getElementById(id)}
+function C(v){return Math.max(0,Math.min(100,v))}
+
+var NAMES=['egg','baby','adult_thin','adult_fat','adult_delinquent','adult_active','adult_balanced'];
+var IMGS=['eat.png','play.png','dead.png'];
+for(var idx=0;idx<NAMES.length;idx++){
+  IMGS.push(NAMES[idx]+'_1.png',NAMES[idx]+'_2.png');
+}
+
+function init(){
+  return {hunger:80,happy:80,growth:0,feedCount:0,playCount:0,adultForm:null,zeroSec:0,dead:false,lastTick:Date.now()};
+}
+
+var s=init();
+try{
+  var raw=localStorage.getItem(K);
+  if(raw){
+    var parsed=JSON.parse(raw);
+    for(var key in parsed){if(parsed.hasOwnProperty(key))s[key]=parsed[key]}
+  }
+}catch(e){}
+
+var f=1,prev='',act='',at=null,ht=null,curSrc='';
+for(var i=0;i<IMGS.length;i++){var img=new Image();img.src=IMGS[i]}
+var imgEl=$('petImg');
+
+function adult(){
+  if(s.feedCount<=4)return {key:'adult_thin',stage:'おとな（ほそみ）',route:'やせ型'};
+  if(s.feedCount>=14)return {key:'adult_fat',stage:'おとな（ぽっちゃり）',route:'太り型'};
+  if(s.playCount<=4)return {key:'adult_delinquent',stage:'おとな（つっぱり）',route:'不良型'};
+  if(s.playCount>=14)return {key:'adult_active',stage:'おとな（わんぱく）',route:'わんぱく型'};
+  return {key:'adult_balanced',stage:'おとな（王道）',route:'バランス型'};
+}
+
+function form(){
+  if(s.dead)return {key:'dead',stage:'おわかれ',route:'−',src:'dead.png'};
+  if(s.growth<25)return {key:'egg',stage:'たまご',route:'未確定',src:'egg_'+f+'.png'};
+  if(s.growth<100)return {key:'baby',stage:'ベビー',route:adult().route+'寄り',src:'baby_'+f+'.png'};
+  if(!s.adultForm)s.adultForm=adult();
+  return {key:s.adultForm.key,stage:s.adultForm.stage,route:s.adultForm.route,src:s.adultForm.key+'_'+f+'.png'};
+}
+
+function draw(save,m){
+  s.hunger=C(s.hunger);s.happy=C(s.happy);s.growth=C(s.growth);
+  var fm=form();
+  var nextSrc=(!s.dead&&act)?act:fm.src;
+  if(nextSrc!==curSrc){curSrc=nextSrc;imgEl.src=nextSrc}
+  $('st').textContent=fm.stage;
+  $('rt').textContent='ルート: '+fm.route;
+
+  var h=Math.floor(s.hunger),p=Math.floor(s.happy),g=Math.floor(s.growth);
+  $('hb').style.width=h+'%';$('hv').textContent=h;
+  $('pb').style.width=p+'%';$('pv').textContent=p;
+  $('gb').style.width=g+'%';$('gv').textContent=g;
+
+  $('fb').disabled=s.dead;
+  $('ab').disabled=s.dead;
+
+  if(m)$('msg').textContent=m;
+  else if(s.dead)$('msg').textContent='おほしさまに なった…';
+  else if(prev&&prev!==fm.key&&s.growth>=100)$('msg').textContent=fm.route+'に しんかした！';
+  else if(s.zeroSec>0)$('msg').textContent='ピンチ！おせわして！';
+
+  prev=fm.key;
+  if(save){try{localStorage.setItem(K,JSON.stringify(s))}catch(e){}}
+}
+
+function care(kind){
+  if(s.dead)return;
+  if(kind==='eat'){s.hunger+=20;if(s.growth<100)s.feedCount++}
+  else{s.happy+=20;s.hunger-=5;if(s.growth<100)s.playCount++}
+  s.growth+=2;s.zeroSec=0;act=kind+'.png';
+  clearTimeout(at);
+  at=setTimeout(function(){act='';draw(false,'')},900);
+  $('lay').classList.remove('hop');
+  clearTimeout(ht);
+  setTimeout(function(){
+    $('lay').classList.add('hop');
+    ht=setTimeout(function(){$('lay').classList.remove('hop')},170);
+  },16);
+  draw(true,kind==='eat'?'パクパク！':'たのしい〜！');
+}
+
+$('fb').onclick=function(){care('eat')};
+$('ab').onclick=function(){care('play')};
+$('rb').onclick=function(){clearTimeout(at);act='';s=init();prev='';draw(true,'あたらしく はじめたよ')};
+
+setInterval(function(){
+  var now=Date.now(),sec=Math.max(0,(now-s.lastTick)/1000);
+  s.lastTick=now;
+  if(!s.dead){
+    s.hunger=C(s.hunger-sec*0.10);
+    s.happy=C(s.happy-sec*0.7);
+    if(s.growth>=25&&(s.hunger<=0||s.happy<=0)){
+      s.zeroSec+=sec;
+      if(s.zeroSec>=30){s.dead=true;clearTimeout(at);act=''}
+    }else{
+      s.zeroSec=0;
+      if(s.hunger>30&&s.happy>30)s.growth=C(s.growth+sec*0.05);
+    }
+  }
+  draw(true,'');
+},1000);
+
+setInterval(function(){if(!s.dead){f=3-f;draw(false,'')}},550);
+draw(true,'');
+</script>
+</body>
+</html>
